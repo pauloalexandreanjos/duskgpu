@@ -43,7 +43,7 @@ bool Showcase::init(GraphicsContext &context, const std::string &videoPath) {
 
   auto &textures = m_renderer->textures();
   textures.load("showcase-photo", "image.png")
-      .load("showcase-alpha", "test.png")
+      .load("showcase-alpha", "test.webp")
       .load("showcase-tree", "tree.jpg");
   m_playerSprite = m_renderer->sprites().load(
       "player", "sprites/player.json", textures);

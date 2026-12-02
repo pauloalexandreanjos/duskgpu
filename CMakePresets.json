@@ -24,22 +24,6 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
       }
-    },
-    {
-      "name": "vcpkg-system-sdl",
-      "displayName": "Debug with system SDL and vcpkg dependencies",
-      "inherits": "vcpkg",
-      "cacheVariables": {
-        "DUSKGPU_USE_SYSTEM_SDL": "ON"
-      }
-    },
-    {
-      "name": "vcpkg-system-sdl-release",
-      "displayName": "Release with system SDL and vcpkg dependencies",
-      "inherits": "vcpkg-system-sdl",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release"
-      }
     }
   ],
   "buildPresets": [
@@ -50,14 +34,6 @@
     {
       "name": "vcpkg-release",
       "configurePreset": "vcpkg-release"
-    },
-    {
-      "name": "vcpkg-system-sdl",
-      "configurePreset": "vcpkg-system-sdl"
-    },
-    {
-      "name": "vcpkg-system-sdl-release",
-      "configurePreset": "vcpkg-system-sdl-release"
     }
   ],
   "testPresets": [
@@ -71,20 +47,6 @@
     {
       "name": "vcpkg-release",
       "configurePreset": "vcpkg-release",
-      "output": {
-        "outputOnFailure": true
-      }
-    },
-    {
-      "name": "vcpkg-system-sdl",
-      "configurePreset": "vcpkg-system-sdl",
-      "output": {
-        "outputOnFailure": true
-      }
-    },
-    {
-      "name": "vcpkg-system-sdl-release",
-      "configurePreset": "vcpkg-system-sdl-release",
       "output": {
         "outputOnFailure": true
       }

@@ -4,6 +4,7 @@
 #include "third_party/xxhash64.h"
 
 #include <gtest/gtest.h>
+#include <SDL3_image/SDL_image.h>
 
 #include <cstdint>
 #include <string>
@@ -14,6 +15,16 @@ static_assert(!std::is_copy_constructible_v<dusk::Device>);
 static_assert(!std::is_copy_constructible_v<dusk::Frame>);
 static_assert(std::is_nothrow_move_constructible_v<dusk::Window>);
 static_assert(std::is_nothrow_move_constructible_v<dusk::Frame>);
+
+TEST(ImageLoadingTest, DecodesWebPAssetWithPngExtension) {
+  // SDL_image detects the content format; test.webp contains WebP data.
+  const std::string path = std::string(DUSKGPU_SOURCE_DIR) + "/assets/test.webp";
+  SDL_Surface *surface = IMG_Load(path.c_str());
+  ASSERT_NE(surface, nullptr) << SDL_GetError();
+  EXPECT_EQ(surface->w, 1280);
+  EXPECT_EQ(surface->h, 1124);
+  SDL_DestroySurface(surface);
+}
 
 TEST(RectTest, ConstructsFromPositionAndSize) {
   const dusk::Rect rect(dusk::Pos{2.0f, 3.0f}, dusk::Size{5.0f, 7.0f});

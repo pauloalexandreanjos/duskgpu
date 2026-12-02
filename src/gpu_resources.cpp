@@ -393,7 +393,7 @@ TextureManager &TextureManager::load(const std::string &name,
   namespace fs = std::filesystem;
   fs::path texturePath = fs::path("assets") / path;
   if (!fs::exists(texturePath)) {
-    texturePath = fs::path("../assets") / path;
+    texturePath = fs::path("../../assets") / path;
   }
 
   int width, height;
@@ -533,7 +533,7 @@ void ShaderManager::load(const std::string &name, const std::string path,
   fs::path shaderDirectory = m_shaderDirectory;
   if (shaderDirectory.empty()) {
     shaderDirectory = fs::is_directory("shaders") ? fs::path("shaders")
-                                                    : fs::path("../shaders");
+                                                    : fs::path("../../shaders");
   }
   std::vector<Uint8> shaderData = LoadFile((shaderDirectory / path).string());
   if (shaderData.empty()) {

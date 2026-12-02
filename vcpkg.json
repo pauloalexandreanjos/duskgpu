@@ -13,39 +13,36 @@
         "swresample",
         "swscale"
       ]
-    }
+    },
+    {
+      "name": "sdl3",
+      "features": [
+        "vulkan"
+      ]
+    },
+    {
+      "name": "sdl3",
+      "platform": "linux",
+      "features": [
+        "alsa",
+        "wayland-libdecor"
+      ]
+    },
+    {
+      "name": "sdl3-image",
+      "features": [
+        "jpeg",
+        "png",
+        "webp"
+      ]
+    },
+    "sdl3-ttf"
   ],
   "features": {
     "tests": {
       "description": "Build the GoogleTest test suite",
       "dependencies": [
         "gtest"
-      ]
-    },
-    "sdl": {
-      "description": "Use vcpkg SDL3, SDL3_image and SDL3_ttf",
-      "dependencies": [
-        {
-          "name": "sdl3",
-          "features": [
-            "vulkan"
-          ]
-        },
-        {
-          "name": "sdl3",
-          "platform": "linux",
-          "features": [
-            "alsa"
-          ]
-        },
-        {
-          "name": "sdl3-image",
-          "features": [
-            "jpeg",
-            "png"
-          ]
-        },
-        "sdl3-ttf"
       ]
     }
   }

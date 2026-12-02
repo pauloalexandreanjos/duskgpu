@@ -21,7 +21,7 @@ video playback. The repository also includes two SDL demos.
 - `glslc` on `PATH` to compile GLSL shaders when they are new or have changed
 
 By default, the pinned `vcpkg.json` manifest supplies SDL3 (including Vulkan support),
-SDL3_image (PNG and JPEG), SDL3_ttf, and FFmpeg's decoding, format, scaling,
+SDL3_image (PNG, JPEG, and WebP), SDL3_ttf, and FFmpeg's decoding, format, scaling,
 and resampling libraries. GoogleTest is installed when `BUILD_TESTING=ON`.
 The bundled xxHash header remains in `include/third_party/`.
 
@@ -44,7 +44,7 @@ vcpkg):
 sudo apt-get install build-essential cmake ninja-build git curl zip unzip tar \
   pkg-config autoconf automake autoconf-archive libtool python3-jinja2 nasm \
   libx11-dev libxft-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev \
-  libxss-dev libxtst-dev libwayland-dev libxkbcommon-dev libegl1-mesa-dev \
+  libxss-dev libxtst-dev libwayland-dev libdecor-0-dev libdecor-0-plugin-1-cairo libxkbcommon-dev libegl1-mesa-dev \
   libibus-1.0-dev libasound2-dev libudev-dev libltdl-dev libgcrypt20-dev \
   glslc libvulkan-dev mesa-vulkan-drivers
 ```
@@ -81,45 +81,28 @@ exit.
 The development font is AvQest. See [assets/README-FONT.md](assets/README-FONT.md)
 for its download source and instructions for placing the font file in `assets/`.
 
-## Use system SDL (Wayland window decorations)
+## Wayland window decorations with vcpkg
 
-Set `DUSKGPU_USE_SYSTEM_SDL=ON` to use the system-installed SDL3, SDL3_image,
-and SDL3_ttf. This preserves the capabilities of your system SDL build,
-including its Wayland/libdecor support. FFmpeg and GoogleTest still come from
-vcpkg. All three SDL development packages must be installed.
+Linux vcpkg builds enable SDL's `wayland-libdecor` feature through the local
+SDL port in `vcpkg/ports/sdl3`. This supplies client-side window decorations
+on Wayland compositors that need them, while keeping the pinned SDL version.
+Install the system libdecor headers and a decoration plugin before configuring
+(on Debian/Ubuntu: `libdecor-0-dev libdecor-0-plugin-1-cairo`). SDL dynamically
+loads the system libdecor library at runtime.
 
-Use the dedicated preset, which keeps a separate build directory:
-
-```sh
-cmake --preset vcpkg-system-sdl
-cmake --build --preset vcpkg-system-sdl
-ctest --preset vcpkg-system-sdl
-./build/vcpkg-system-sdl/showcase
-```
-
-Use `vcpkg-system-sdl-release` for Release. Alternatively, pass the option
-explicitly in a new directory:
+Reconfigure and rebuild normally after pulling changes:
 
 ```sh
-cmake --preset vcpkg -B build/system-sdl -DDUSKGPU_USE_SYSTEM_SDL=ON
-cmake --build build/system-sdl
+cmake --preset vcpkg
+cmake --build --preset vcpkg
 ```
 
-System mode searches system CMake package locations, bypassing vcpkg's search
-prefixes. For a custom installation, pass `-DSDL3_DIR=/path/to/cmake/SDL3`,
-`-DSDL3_image_DIR=/path/to/cmake/SDL3_image`, and
-`-DSDL3_ttf_DIR=/path/to/cmake/SDL3_ttf`. Configure in a fresh directory when
-changing SDL providers so cached package locations and headers are not mixed.
-
-The manifest's `sdl` feature is selected automatically in the default mode and
-omitted in system mode. If you invoke `vcpkg install` directly, use
-`vcpkg install --x-feature=sdl` for the SDL dependencies.
+See [vcpkg/README.md](vcpkg/README.md) for the overlay's scope and provenance.
 
 ## Use as a CMake dependency
 
 Configure the host project with the vcpkg toolchain and include DuskGPU's
-FFmpeg dependency and the dependencies from its `sdl` feature in the host's
-`vcpkg.json` (omit the SDL dependencies in system mode); vcpkg uses the top-level
+manifest dependencies in the host's `vcpkg.json`; vcpkg uses the top-level
 manifest and does not install nested manifests. Then add this repository as a
 subdirectory and link the library target:
 
@@ -127,6 +110,10 @@ subdirectory and link the library target:
 add_subdirectory(path/to/duskgpu EXCLUDE_FROM_ALL)
 target_link_libraries(my_app PRIVATE DuskGPU::DuskGPU)
 ```
+
+For vcpkg SDL on Linux, also register this repository's `vcpkg/ports` directory
+in the host's `vcpkg-configuration.json` `overlay-ports` list. It supplies the
+`wayland-libdecor` feature used by the pinned SDL version.
 
 Then include the public umbrella header:
 

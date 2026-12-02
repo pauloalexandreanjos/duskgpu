@@ -11,37 +11,13 @@ if(BUILD_TESTING)
     list(APPEND VCPKG_MANIFEST_FEATURES tests)
 endif()
 
-option(DUSKGPU_USE_SYSTEM_SDL "Use system SDL3, SDL3_image and SDL3_ttf instead of vcpkg" OFF)
-if(NOT DUSKGPU_USE_SYSTEM_SDL)
-    list(APPEND VCPKG_MANIFEST_FEATURES sdl)
-endif()
-
 project(DuskGPU LANGUAGES CXX)
 
 option(DUSKGPU_BUILD_DEMOS "Build the SDL demos" ${PROJECT_IS_TOP_LEVEL})
 
-if(DUSKGPU_USE_SYSTEM_SDL)
-    # Skip the prefixes and find roots injected by the vcpkg toolchain.
-    # Explicit SDL3_DIR / SDL3_image_DIR / SDL3_ttf_DIR overrides still work.
-    foreach(sdl_package IN ITEMS SDL3 SDL3_image SDL3_ttf)
-        if(DEFINED _VCPKG_INSTALLED_DIR)
-            string(FIND "${${sdl_package}_DIR}" "${_VCPKG_INSTALLED_DIR}/" vcpkg_prefix)
-            if(vcpkg_prefix EQUAL 0)
-                message(FATAL_ERROR
-                    "${sdl_package}_DIR points to vcpkg. Configure system SDL in a fresh "
-                    "build directory (for example, cmake --preset vcpkg-system-sdl).")
-            endif()
-        endif()
-        find_package(${sdl_package} CONFIG REQUIRED
-            NO_CMAKE_PATH NO_CMAKE_ENVIRONMENT_PATH NO_PACKAGE_ROOT_PATH
-            NO_CMAKE_FIND_ROOT_PATH)
-        message(STATUS "System ${sdl_package}: ${${sdl_package}_DIR}")
-    endforeach()
-else()
-    find_package(SDL3 CONFIG REQUIRED)
-    find_package(SDL3_image CONFIG REQUIRED)
-    find_package(SDL3_ttf CONFIG REQUIRED)
-endif()
+find_package(SDL3 CONFIG REQUIRED)
+find_package(SDL3_image CONFIG REQUIRED)
+find_package(SDL3_ttf CONFIG REQUIRED)
 find_package(FFMPEG REQUIRED)
 find_package(Threads REQUIRED)
 

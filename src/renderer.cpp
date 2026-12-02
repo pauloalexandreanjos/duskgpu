@@ -53,7 +53,7 @@ bool SDLInitializer::updateShaders(
   if (shaderDirectory.empty()) {
     // Keep the existing convenience behavior when callers omit the path.
     for (const fs::path &candidate :
-         {fs::path("shaders"), fs::path("../shaders")}) {
+         {fs::path("shaders"), fs::path("../../shaders")}) {
       if (fs::is_directory(candidate / "frag" / "src") &&
           fs::is_directory(candidate / "vert" / "src")) {
         shaderDirectory = candidate;

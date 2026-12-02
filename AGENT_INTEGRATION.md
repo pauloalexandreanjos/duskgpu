@@ -27,12 +27,11 @@ Video playback is always compiled, so FFmpeg remains a required dependency.
 GoogleTest is selected through the manifest's `tests` feature when
 `BUILD_TESTING=ON`.
 
-Set `DUSKGPU_USE_SYSTEM_SDL=ON` before adding the subdirectory to use system
-SDL3, SDL3_image, and SDL3_ttf together; omit those dependencies from the host
-manifest in that mode. Standalone builds can use the `vcpkg-system-sdl` or
-`vcpkg-system-sdl-release` presets. FFmpeg and GoogleTest remain managed by
-vcpkg. See [README.md](README.md#use-system-sdl-wayland-window-decorations) for
-package discovery overrides and setup.
+For vcpkg SDL on Linux, the root manifest requests `sdl3[wayland-libdecor]`
+from the local overlay registered in `vcpkg-configuration.json`. Install system
+`libdecor-0-dev` and a runtime decoration plugin. A host project using this
+manifest's SDL dependencies must also register `path/to/duskgpu/vcpkg/ports`
+as an overlay port directory in its own vcpkg configuration.
 
 For a host project, configure with the vcpkg toolchain and copy DuskGPU's
 manifest dependencies into the host's top-level manifest. vcpkg does not

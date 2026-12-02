@@ -271,7 +271,7 @@ std::optional<std::filesystem::path> locateAsset(const std::string &path) {
   namespace fs = std::filesystem;
   const fs::path requested(path);
   const std::array candidates{requested, fs::path("assets") / requested,
-                              fs::path("../assets") / requested};
+                              fs::path("../../assets") / requested};
   for (const fs::path &candidate : candidates) {
     std::error_code error;
     if (fs::is_regular_file(candidate, error)) return candidate;

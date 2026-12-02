@@ -90,9 +90,9 @@ FontId TextManager::loadFont(const std::string &name, const std::string &path,
   }
   namespace fs = std::filesystem;
   const fs::path assetDirectory =
-      fs::is_directory("assets") ? fs::path("assets") : fs::path("../assets");
+      fs::is_directory("assets") ? fs::path("assets") : fs::path("../../assets");
   const fs::path alternateDirectory = assetDirectory == fs::path("assets")
-                                          ? fs::path("../assets")
+                                          ? fs::path("../../assets")
                                           : fs::path("assets");
 
   fs::path fontPath = assetDirectory / path;
