@@ -1,0 +1,52 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "duskgpu",
+  "version-string": "0.1.0",
+  "builtin-baseline": "e0a6b8572cf0ac716fdc11466522cf744e97e0bd",
+  "dependencies": [
+    {
+      "name": "ffmpeg",
+      "default-features": false,
+      "features": [
+        "avcodec",
+        "avformat",
+        "swresample",
+        "swscale"
+      ]
+    }
+  ],
+  "features": {
+    "tests": {
+      "description": "Build the GoogleTest test suite",
+      "dependencies": [
+        "gtest"
+      ]
+    },
+    "sdl": {
+      "description": "Use vcpkg SDL3, SDL3_image and SDL3_ttf",
+      "dependencies": [
+        {
+          "name": "sdl3",
+          "features": [
+            "vulkan"
+          ]
+        },
+        {
+          "name": "sdl3",
+          "platform": "linux",
+          "features": [
+            "alsa"
+          ]
+        },
+        {
+          "name": "sdl3-image",
+          "features": [
+            "jpeg",
+            "png"
+          ]
+        },
+        "sdl3-ttf"
+      ]
+    }
+  }
+}

@@ -10,65 +10,57 @@ DuskGPU is a C++20 rendering layer built on SDL3's GPU API. It supports textures
 sprites, filled and outlined rectangles, text, offscreen render targets,
 grayscale, bloom, and optional video playback.
 
-The CMake project defines a `duskgpu` library target and a separate `showcase`
-demo executable that links the library. There is no install rule, exported
-package, or stable binary ABI, so another project should include this
-repository as a CMake subdirectory (or vendor its sources) rather than
-assuming `find_package(DuskGPU)` is available. The public headers are
-`src/graphics.hpp` and `src/video.hpp`.
+The CMake project defines the `DuskGPU` library target (alias
+`DuskGPU::DuskGPU`) and separate `showcase` and `light_demo` executables.
+There is no install rule or exported package; include this repository as a
+CMake subdirectory. Public headers live in `include/duskgpu/`.
 
 ## Dependencies and source integration
 
-The graphics implementation requires:
+Use CMake 3.21 or newer, a C++20 compiler, Ninja, and a bootstrapped vcpkg
+checkout. See [README.md](README.md#requirements) for setup and native Linux
+prerequisites. A working SDL3 GPU backend and `glslc` on `PATH` are required
+for rendering and shader compilation.
 
-- CMake 3.20 or newer and a C++20 compiler.
-- SDL3, SDL3_image, and SDL3_ttf development packages.
-- A working Vulkan-capable SDL3 GPU backend.
-- `glslc` on `PATH` when a shader needs to be compiled.
+The pinned `vcpkg.json` manifest provides SDL3, SDL3_image, SDL3_ttf, and FFmpeg.
+Video playback is always compiled, so FFmpeg remains a required dependency.
+GoogleTest is selected through the manifest's `tests` feature when
+`BUILD_TESTING=ON`.
 
-The current `duskgpu` target always compiles video playback, so its CMake
-configuration also requires FFmpeg development libraries for `libavformat`,
-`libavcodec`, `libavutil`, `libswscale`, and `libswresample`, even if the host
-application does not use `VideoPlayer`. The matching shared libraries must be
-available at runtime.
+Set `DUSKGPU_USE_SYSTEM_SDL=ON` before adding the subdirectory to use system
+SDL3, SDL3_image, and SDL3_ttf together; omit those dependencies from the host
+manifest in that mode. Standalone builds can use the `vcpkg-system-sdl` or
+`vcpkg-system-sdl-release` presets. FFmpeg and GoogleTest remain managed by
+vcpkg. See [README.md](README.md#use-system-sdl-wayland-window-decorations) for
+package discovery overrides and setup.
 
-For a host CMake target in a separate project, add this repository as a
-subdirectory and link its library target:
+For a host project, configure with the vcpkg toolchain and copy DuskGPU's
+manifest dependencies into the host's top-level manifest. vcpkg does not
+install nested manifests. Then link the public library target:
 
 ```cmake
 add_subdirectory(path/to/duskgpu
                  "${CMAKE_BINARY_DIR}/duskgpu"
                  EXCLUDE_FROM_ALL)
-target_link_libraries(my_app PRIVATE duskgpu)
-target_include_directories(my_app PRIVATE path/to/duskgpu/src)
+target_link_libraries(my_app PRIVATE DuskGPU::DuskGPU)
 ```
 
-`EXCLUDE_FROM_ALL` avoids building the repository's `showcase` executable unless
-requested; the linked `duskgpu` library is still built as a dependency. The
-current CMake file does not publish its `src` directory as an include directory,
-so add that include path to the host target when including `graphics.hpp` or
-`video.hpp`. The DuskGPU subdirectory finds SDL3, SDL3_image, SDL3_ttf, PkgConfig,
-and FFmpeg itself. Its video implementation is part of the library, so FFmpeg
-is currently a required dependency whether or not the host calls
-`dusk::VideoPlayer`.
+The public include directory and C++20 requirement propagate to the host.
+Use `#include <duskgpu/duskgpu.hpp>` for the umbrella header. Tests and demos
+default to off for subdirectory builds; an existing `BUILD_TESTING` setting
+is respected. If the host enables DuskGPU tests, add `gtest` to its manifest.
 
-To build the repository's demo instead, use the `showcase` target. Its SDL
-callback entry point is `src/demo/sdl_main.cpp`; it is separate from the
-library:
+To build the standalone repository:
 
-```cmake
-cmake -S path/to/duskgpu -B build
-cmake --build build --target showcase
+```sh
+cmake --preset vcpkg
+cmake --build --preset vcpkg
+ctest --preset vcpkg
 ```
 
-By default, the repository's `BUILD_TESTING` option is enabled and its test
-configuration fetches GoogleTest. When embedding it, decide whether the host
-build should enable DuskGPU's tests; `BUILD_TESTING` is a shared CMake option,
-so disabling it also affects host tests that use the same option.
-
-Do not link the demo executable into the host application or add its entry
-point/showcase implementation to the host target. Link `duskgpu` and provide
-the host application's own event loop.
+Set `-DBUILD_TESTING=OFF` to omit tests and GoogleTest, or
+`-DDUSKGPU_BUILD_DEMOS=OFF` to omit both demo executables. Do not add the demo
+entry points to the host application; provide the host's own event loop.
 
 ## Initialization, frame loop, and ownership
 
@@ -257,7 +249,7 @@ When integrating DuskGPU into a consuming project:
 
 1. Inspect the host app's existing SDL initialization, event loop, and CMake
    dependencies before editing; preserve its application lifecycle.
-2. Link the `duskgpu` CMake target and account for its current mandatory
+2. Link the `DuskGPU::DuskGPU` CMake target and account for its current mandatory
    SDL3/SDL3_image/SDL3_ttf and FFmpeg dependencies.
 3. Keep the host app responsible for events and frame scheduling. Use
    `GraphicsContext` for the DuskGPU window/device/renderer.

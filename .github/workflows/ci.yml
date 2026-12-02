@@ -7,38 +7,46 @@ on:
 
 jobs:
   build-and-test:
-    # Ubuntu 26.04 packages SDL3, SDL3_image, SDL3_ttf and shaderc/glslc.
-    runs-on: ubuntu-latest
-    container: ubuntu:26.04
+    runs-on: ubuntu-24.04
+    env:
+      VCPKG_ROOT: ${{ github.workspace }}/.vcpkg
+      VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}/.vcpkg-cache,readwrite
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install dependencies
+      - name: Install native prerequisites
         run: |
-          apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y \
-            build-essential cmake ninja-build git \
-            libsdl3-dev libsdl3-image-dev libsdl3-ttf-dev \
-            glslc libvulkan-dev mesa-vulkan-drivers \
-            xvfb
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential cmake ninja-build git curl zip unzip tar \
+            pkg-config autoconf automake autoconf-archive libtool python3-jinja2 nasm \
+            libx11-dev libxft-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev \
+            libxss-dev libxtst-dev libwayland-dev libxkbcommon-dev libegl1-mesa-dev \
+            libibus-1.0-dev libasound2-dev libudev-dev libltdl-dev libgcrypt20-dev \
+            glslc libvulkan-dev mesa-vulkan-drivers xvfb
+
+      - name: Set up vcpkg
+        shell: bash
+        run: |
+          baseline=$(python3 -c 'import json; print(json.load(open("vcpkg.json"))["builtin-baseline"])')
+          git clone https://github.com/microsoft/vcpkg.git "$VCPKG_ROOT"
+          git -C "$VCPKG_ROOT" checkout "$baseline"
+          "$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics
+          mkdir -p "$GITHUB_WORKSPACE/.vcpkg-cache"
+
+      - name: Cache vcpkg packages
+        uses: actions/cache@v4
+        with:
+          path: .vcpkg-cache
+          key: vcpkg-${{ runner.os }}-${{ hashFiles('vcpkg.json', 'CMakePresets.json') }}
+          restore-keys: vcpkg-${{ runner.os }}-
 
       - name: Configure
-        run: >
-          cmake -S . -B build -G Ninja
-          -DCMAKE_BUILD_TYPE=Release
-          -DCMAKE_CXX_FLAGS="-Wall -Wextra -pedantic-errors"
+        run: cmake --preset vcpkg-release -DCMAKE_CXX_FLAGS="-Wall -Wextra -pedantic-errors"
 
       - name: Build
-        run: cmake --build build --parallel
+        run: cmake --build --preset vcpkg-release --parallel 2
 
       - name: Test
-        run: xvfb-run -a ctest --test-dir build --output-on-failure
-
-      - name: Install
-        run: cmake --install build --prefix install
-
-      - name: Smoke test installed layout
-        run: |
-          cd install/bin
-          timeout 5s ./duskgpu || test $? -eq 124
+        run: xvfb-run -a ctest --preset vcpkg-release

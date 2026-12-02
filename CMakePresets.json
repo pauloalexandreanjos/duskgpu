@@ -1,0 +1,93 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 21,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "vcpkg",
+      "displayName": "Debug with vcpkg",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "BUILD_TESTING": "ON"
+      }
+    },
+    {
+      "name": "vcpkg-release",
+      "displayName": "Release with vcpkg",
+      "inherits": "vcpkg",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "vcpkg-system-sdl",
+      "displayName": "Debug with system SDL and vcpkg dependencies",
+      "inherits": "vcpkg",
+      "cacheVariables": {
+        "DUSKGPU_USE_SYSTEM_SDL": "ON"
+      }
+    },
+    {
+      "name": "vcpkg-system-sdl-release",
+      "displayName": "Release with system SDL and vcpkg dependencies",
+      "inherits": "vcpkg-system-sdl",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "vcpkg",
+      "configurePreset": "vcpkg"
+    },
+    {
+      "name": "vcpkg-release",
+      "configurePreset": "vcpkg-release"
+    },
+    {
+      "name": "vcpkg-system-sdl",
+      "configurePreset": "vcpkg-system-sdl"
+    },
+    {
+      "name": "vcpkg-system-sdl-release",
+      "configurePreset": "vcpkg-system-sdl-release"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "vcpkg",
+      "configurePreset": "vcpkg",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "vcpkg-release",
+      "configurePreset": "vcpkg-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "vcpkg-system-sdl",
+      "configurePreset": "vcpkg-system-sdl",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "vcpkg-system-sdl-release",
+      "configurePreset": "vcpkg-system-sdl-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}

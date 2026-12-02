@@ -1,6 +1,7 @@
 #include "graphics.hpp"
 #include <gtest/gtest.h>
 #include <algorithm>
+#include <filesystem>
 #include <functional>
 #include <limits>
 
@@ -15,6 +16,8 @@ protected:
 
   void SetUp() override {
     const auto root = std::filesystem::path(DUSKGPU_SOURCE_DIR);
+    if (!std::filesystem::exists(root / "assets/AvQest.ttf"))
+      GTEST_SKIP() << "Development font absent; see assets/README-FONT.md";
     if (!gpu.init(32, 32, root / "shaders"))
       GTEST_SKIP() << "SDL GPU unavailable: " << SDL_GetError();
     auto &texts = gpu.renderer().texts();

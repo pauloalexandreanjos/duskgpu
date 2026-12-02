@@ -15,36 +15,62 @@ video playback. The repository also includes two SDL demos.
 
 ## Requirements
 
-- CMake 3.20 or newer and a C++20 compiler
-- SDL3, SDL3_image, and SDL3_ttf development packages
-- FFmpeg development packages for `libavformat`, `libavcodec`, `libavutil`,
-  `libswscale`, and `libswresample`, discoverable through `pkg-config`
+- CMake 3.21 or newer, Ninja, Git, and a C++20 compiler
+- [vcpkg](https://github.com/microsoft/vcpkg), with `VCPKG_ROOT` set to its checkout
 - A working SDL3 GPU backend (Vulkan support is recommended)
 - `glslc` on `PATH` to compile GLSL shaders when they are new or have changed
 
-On Debian or Ubuntu, the FFmpeg packages are `libavformat-dev
-libavcodec-dev libavutil-dev libswscale-dev libswresample-dev`. Install SDL3
-and its image and TTF extensions using packages available for your platform.
+By default, the pinned `vcpkg.json` manifest supplies SDL3 (including Vulkan support),
+SDL3_image (PNG and JPEG), SDL3_ttf, and FFmpeg's decoding, format, scaling,
+and resampling libraries. GoogleTest is installed when `BUILD_TESTING=ON`.
+The bundled xxHash header remains in `include/third_party/`.
+
+Bootstrap vcpkg once, outside this repository:
+
+```sh
+git clone https://github.com/microsoft/vcpkg.git "$HOME/vcpkg"
+"$HOME/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+export VCPKG_ROOT="$HOME/vcpkg"
+```
+
+On Windows, run `bootstrap-vcpkg.bat` and set the `VCPKG_ROOT` environment
+variable to that checkout. Run CMake from a shell with the C++ compiler available.
+
+Linux also needs native build tools and window/audio system headers. On
+Debian/Ubuntu, install these prerequisites (SDL and FFmpeg themselves come from
+vcpkg):
+
+```sh
+sudo apt-get install build-essential cmake ninja-build git curl zip unzip tar \
+  pkg-config autoconf automake autoconf-archive libtool python3-jinja2 nasm \
+  libx11-dev libxft-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev \
+  libxss-dev libxtst-dev libwayland-dev libxkbcommon-dev libegl1-mesa-dev \
+  libibus-1.0-dev libasound2-dev libudev-dev libltdl-dev libgcrypt20-dev \
+  glslc libvulkan-dev mesa-vulkan-drivers
+```
 
 ## Build and run
 
 ```sh
-cmake -S . -B build
-cmake --build build
-./build/showcase
+cmake --preset vcpkg
+cmake --build --preset vcpkg
+./build/vcpkg/showcase
 ```
 
+CMake installs the manifest dependencies automatically during configuration.
+Use `vcpkg-release` in place of `vcpkg` for a Release build. Both presets use
+separate build directories so an existing `build/` cache can be left in place.
 To run the lighting demo instead:
 
 ```sh
-./build/light_demo
+./build/vcpkg/light_demo
 ```
 
 The showcase accepts an optional video file path. Its default is
 `assets/video.mp4`:
 
 ```sh
-./build/showcase /path/to/video.mp4
+./build/vcpkg/showcase /path/to/video.mp4
 ```
 
 Run the demos from the repository root so they can find the `shaders/` and
@@ -55,9 +81,47 @@ exit.
 The development font is AvQest. See [assets/README-FONT.md](assets/README-FONT.md)
 for its download source and instructions for placing the font file in `assets/`.
 
+## Use system SDL (Wayland window decorations)
+
+Set `DUSKGPU_USE_SYSTEM_SDL=ON` to use the system-installed SDL3, SDL3_image,
+and SDL3_ttf. This preserves the capabilities of your system SDL build,
+including its Wayland/libdecor support. FFmpeg and GoogleTest still come from
+vcpkg. All three SDL development packages must be installed.
+
+Use the dedicated preset, which keeps a separate build directory:
+
+```sh
+cmake --preset vcpkg-system-sdl
+cmake --build --preset vcpkg-system-sdl
+ctest --preset vcpkg-system-sdl
+./build/vcpkg-system-sdl/showcase
+```
+
+Use `vcpkg-system-sdl-release` for Release. Alternatively, pass the option
+explicitly in a new directory:
+
+```sh
+cmake --preset vcpkg -B build/system-sdl -DDUSKGPU_USE_SYSTEM_SDL=ON
+cmake --build build/system-sdl
+```
+
+System mode searches system CMake package locations, bypassing vcpkg's search
+prefixes. For a custom installation, pass `-DSDL3_DIR=/path/to/cmake/SDL3`,
+`-DSDL3_image_DIR=/path/to/cmake/SDL3_image`, and
+`-DSDL3_ttf_DIR=/path/to/cmake/SDL3_ttf`. Configure in a fresh directory when
+changing SDL providers so cached package locations and headers are not mixed.
+
+The manifest's `sdl` feature is selected automatically in the default mode and
+omitted in system mode. If you invoke `vcpkg install` directly, use
+`vcpkg install --x-feature=sdl` for the SDL dependencies.
+
 ## Use as a CMake dependency
 
-Add this repository as a subdirectory and link the library target:
+Configure the host project with the vcpkg toolchain and include DuskGPU's
+FFmpeg dependency and the dependencies from its `sdl` feature in the host's
+`vcpkg.json` (omit the SDL dependencies in system mode); vcpkg uses the top-level
+manifest and does not install nested manifests. Then add this repository as a
+subdirectory and link the library target:
 
 ```cmake
 add_subdirectory(path/to/duskgpu EXCLUDE_FROM_ALL)
@@ -101,18 +165,34 @@ See [VIDEO_USAGE.md](VIDEO_USAGE.md) for playback details and
 
 ## Tests
 
-CTest is enabled by default. Configuring with testing enabled fetches GoogleTest
-from GitHub:
+CTest is enabled by default for standalone builds. GoogleTest comes from the
+manifest's `tests` feature:
 
 ```sh
-cmake -S . -B build -DBUILD_TESTING=ON
-cmake --build build
-ctest --test-dir build --output-on-failure
+cmake --preset vcpkg
+cmake --build --preset vcpkg
+ctest --preset vcpkg
 ```
 
-Disable tests with `-DBUILD_TESTING=OFF` if you do not want the GoogleTest
-dependency fetched. For more rendering examples and API notes, see
-[TUTORIAL.md](TUTORIAL.md) and [VULKAN_SDL3_SHADER_GUIDE.md](VULKAN_SDL3_SHADER_GUIDE.md).
+On a headless Linux machine, use `xvfb-run -a ctest --preset vcpkg` with a
+Vulkan driver installed. Tests that cannot initialize a GPU skip themselves. Font and video tests also
+skip when their optional local assets are absent.
+
+Disable tests and their GoogleTest dependency with
+`cmake --preset vcpkg -DBUILD_TESTING=OFF`. Disable demo executables with
+`-DDUSKGPU_BUILD_DEMOS=OFF`. Demos and tests default to off when this project
+is embedded in another CMake project (an existing `BUILD_TESTING` setting is
+respected).
+
+You can also configure without presets:
+
+```sh
+cmake -S . -B build/custom -G Ninja \
+  -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
+  -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+cmake --build build/custom
+ctest --test-dir build/custom --output-on-failure
+```
 
 ## License
 

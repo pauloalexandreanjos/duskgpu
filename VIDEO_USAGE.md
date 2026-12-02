@@ -4,12 +4,14 @@
 
 ## Build
 
-Install SDL3, SDL3_image, SDL3_ttf, CMake, and the FFmpeg development packages for `libavformat`, `libavcodec`, `libavutil`, `libswscale`, and `libswresample`. On Debian or Ubuntu, the FFmpeg packages are `libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libswresample-dev`. CMake finds these through `pkg-config`; the matching shared FFmpeg libraries must be available at runtime.
+Use the [vcpkg setup in the README](README.md#requirements). The manifest
+provides SDL3, SDL3_image, SDL3_ttf, and FFmpeg; `VCPKG_ROOT` must point to a
+bootstrapped vcpkg checkout.
 
 ```sh
-cmake -S . -B build -G Ninja
-cmake --build build
-./build/duskgpu assets/video.mp4
+cmake --preset vcpkg
+cmake --build --preset vcpkg
+./build/vcpkg/showcase assets/video.mp4
 ```
 
 The showcase takes an optional video path, defaulting to `assets/video.mp4`. Click **PLAY VIDEO** in the bottom bar. The overlay has pause/resume, restart, close, and a seek bar. Space toggles pause; Left and Right seek five seconds. The rest of the showcase continues rendering while the decoder works.
