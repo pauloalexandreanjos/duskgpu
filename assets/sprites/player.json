@@ -1,0 +1,21 @@
+{
+  "texture": {
+    "name": "player",
+    "file": "player.png"
+  },
+  "frames": {
+    "walk_1": { "x": 1,   "y": 1, "width": 135, "height": 135 },
+    "walk_2": { "x": 138, "y": 1, "width": 135, "height": 135 },
+    "walk_3": { "x": 275, "y": 1, "width": 135, "height": 135 },
+    "walk_4": { "x": 411, "y": 1, "width": 135, "height": 135 },
+    "walk_5": { "x": 548, "y": 1, "width": 135, "height": 135 },
+    "walk_6": { "x": 685, "y": 1, "width": 135, "height": 135 }
+  },
+  "states": {
+    "walk": {
+      "frames": ["walk_1", "walk_2", "walk_3", "walk_4", "walk_5", "walk_6"],
+      "frame_duration_ms": 120,
+      "loop": true
+    }
+  }
+}
