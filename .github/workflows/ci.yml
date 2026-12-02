@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  build-and-test:
+    # Ubuntu 26.04 packages SDL3, SDL3_image, SDL3_ttf and shaderc/glslc.
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            build-essential cmake ninja-build git \
+            libsdl3-dev libsdl3-image-dev libsdl3-ttf-dev \
+            glslc libvulkan-dev mesa-vulkan-drivers \
+            xvfb
+
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_CXX_FLAGS="-Wall -Wextra -pedantic-errors"
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Test
+        run: xvfb-run -a ctest --test-dir build --output-on-failure
+
+      - name: Install
+        run: cmake --install build --prefix install
+
+      - name: Smoke test installed layout
+        run: |
+          cd install/bin
+          timeout 5s ./duskgpu || test $? -eq 124
