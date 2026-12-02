@@ -240,7 +240,13 @@ bool Device::init() {
     return false;
   }
 
-  m_SDLdevice = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, true, "vulkan");
+#ifndef NDEBUG
+  constexpr bool gpuDebugMode = true;
+#else
+  constexpr bool gpuDebugMode = false;
+#endif
+  m_SDLdevice =
+      SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, gpuDebugMode, "vulkan");
   if (m_SDLdevice == nullptr) {
     SDL_Log("Couldn't create GPU device: %s", SDL_GetError());
     return false;
@@ -278,7 +284,7 @@ WindowId Device::createWindow(int width, int height) {
 
   if (!SDL_SetGPUSwapchainParameters(m_SDLdevice, window.pointer(),
                                      SDL_GPU_SWAPCHAINCOMPOSITION_SDR,
-                                     SDL_GPU_PRESENTMODE_MAILBOX)) {
+                                     SDL_GPU_PRESENTMODE_IMMEDIATE)) {
     SDL_Log("SDL_SetGPUSwapchainParameters failed: %s", SDL_GetError());
     SDL_ReleaseWindowFromGPUDevice(m_SDLdevice, window.pointer());
     window.destroy();
@@ -488,11 +494,11 @@ std::optional<Frame> Renderer::begin() {
   Uint32 width = 0;
   Uint32 height = 0;
 
-  if (!SDL_WaitAndAcquireGPUSwapchainTexture(
+  if (!SDL_AcquireGPUSwapchainTexture(
           cmdBuffer, m_device->getWindow(m_windowId).pointer(),
           &swapchainTexture, &width, &height)) {
     SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                 "SDL_WaitAndAcquireGPUSwapchainTexture failed: %s",
+                 "SDL_AcquireGPUSwapchainTexture failed: %s",
                  SDL_GetError());
 
     SDL_CancelGPUCommandBuffer(cmdBuffer);
@@ -500,10 +506,9 @@ std::optional<Frame> Renderer::begin() {
     return std::nullopt; /* end the program, reporting failure to the OS. */
   }
 
-  // Window may be minimized.
+  // No image is available while the window is minimized or frames are in flight.
   if (!swapchainTexture) {
-    SDL_Log("Window minimized!");
-    SDL_SubmitGPUCommandBuffer(cmdBuffer);
+    SDL_CancelGPUCommandBuffer(cmdBuffer);
     return std::nullopt;
   }
 
